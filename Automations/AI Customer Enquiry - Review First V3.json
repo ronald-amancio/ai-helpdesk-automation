@@ -160,17 +160,11 @@
       ]
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "{\"status\":\"failed\",\"message\":\"Enquiry could not be processed. Please try again or contact support.\"}",
-        "options": {
-          "responseCode": 500
-        }
-      },
+      "parameters": {},
       "id": "d81019d4-5f9d-42fd-98cb-ff7765ac844d",
-      "name": "Respond Failed",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
+      "name": "Log Failure - Needs Manual Recovery",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
         -704,
         352
@@ -195,25 +189,25 @@
             {
               "id": "c3",
               "name": "customer_name",
-              "value": "={{ String($('Enquiry').item.json.customer_name || '').replace(/^[=+@-]/, '\\\\'$&') }}",
+              "value": "={{ String($('Enquiry').item.json.customer_name || '').replace(/^[=+@-]/, \"'$&\") }}",
               "type": "string"
             },
             {
               "id": "c4",
               "name": "customer_email",
-              "value": "={{ String($('Enquiry').item.json.customer_email || '').replace(/^[=+@-]/, '\\\\'$&') }}",
+              "value": "={{ String($('Enquiry').item.json.customer_email || '').replace(/^[=+@-]/, \"'$&\") }}",
               "type": "string"
             },
             {
               "id": "c5",
               "name": "subject",
-              "value": "={{ String($('Enquiry').item.json.subject || '').replace(/^[=+@-]/, '\\\\'$&') }}",
+              "value": "={{ String($('Enquiry').item.json.subject || '').replace(/^[=+@-]/, \"'$&\") }}",
               "type": "string"
             },
             {
               "id": "c6",
               "name": "message",
-              "value": "={{ String($('Enquiry').item.json.message || '').replace(/^[=+@-]/, '\\\\'$&') }}",
+              "value": "={{ String($('Enquiry').item.json.message || '').replace(/^[=+@-]/, \"'$&\") }}",
               "type": "string"
             },
             {
@@ -243,19 +237,19 @@
             {
               "id": "c11",
               "name": "summary",
-              "value": "={{ String($json.summary || '').replace(/^[=+@-]/, '\\\\'$&') }}",
+              "value": "={{ String($json.summary || '').replace(/^[=+@-]/, \"'$&\") }}",
               "type": "string"
             },
             {
               "id": "c12",
               "name": "reason",
-              "value": "={{ String($json.reason || '').replace(/^[=+@-]/, '\\\\'$&') }}",
+              "value": "={{ String($json.reason || '').replace(/^[=+@-]/, \"'$&\") }}",
               "type": "string"
             },
             {
               "id": "c13",
               "name": "draft_reply",
-              "value": "={{ String($json.draft_reply || '').replace(/^[=+@-]/, '\\\\'$&') }}",
+              "value": "={{ String($json.draft_reply || '').replace(/^[=+@-]/, \"'$&\") }}",
               "type": "string"
             },
             {
@@ -370,7 +364,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ {status:\"received\",message:\"Enquiry recorded for human review. No automatic response has been sent.\"} }}",
+        "responseBody": "={{ {status:\"received\",message:\"Enquiry queued for review. No automatic response was sent.\"} }}",
         "options": {}
       },
       "id": "6fbfe622-7d78-4c5d-a84b-167b9b5797a8",
@@ -711,7 +705,7 @@
         ],
         [
           {
-            "node": "Respond Failed",
+            "node": "Log Failure - Needs Manual Recovery",
             "type": "main",
             "index": 0
           }
@@ -758,7 +752,7 @@
         ],
         [
           {
-            "node": "Respond Failed",
+            "node": "Log Failure - Needs Manual Recovery",
             "type": "main",
             "index": 0
           }
