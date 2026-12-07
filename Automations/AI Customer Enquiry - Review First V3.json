@@ -195,25 +195,25 @@
             {
               "id": "c3",
               "name": "customer_name",
-              "value": "={{ $('Enquiry').item.json.customer_name }}",
+              "value": "={{ String($('Enquiry').item.json.customer_name || '').replace(/^[=+@-]/, '\\\\'$&') }}",
               "type": "string"
             },
             {
               "id": "c4",
               "name": "customer_email",
-              "value": "={{ $('Enquiry').item.json.customer_email }}",
+              "value": "={{ String($('Enquiry').item.json.customer_email || '').replace(/^[=+@-]/, '\\\\'$&') }}",
               "type": "string"
             },
             {
               "id": "c5",
               "name": "subject",
-              "value": "={{ $('Enquiry').item.json.subject }}",
+              "value": "={{ String($('Enquiry').item.json.subject || '').replace(/^[=+@-]/, '\\\\'$&') }}",
               "type": "string"
             },
             {
               "id": "c6",
               "name": "message",
-              "value": "={{ $('Enquiry').item.json.message }}",
+              "value": "={{ String($('Enquiry').item.json.message || '').replace(/^[=+@-]/, '\\\\'$&') }}",
               "type": "string"
             },
             {
@@ -243,19 +243,19 @@
             {
               "id": "c11",
               "name": "summary",
-              "value": "={{ $json.summary }}",
+              "value": "={{ String($json.summary || '').replace(/^[=+@-]/, '\\\\'$&') }}",
               "type": "string"
             },
             {
               "id": "c12",
               "name": "reason",
-              "value": "={{ $json.reason }}",
+              "value": "={{ String($json.reason || '').replace(/^[=+@-]/, '\\\\'$&') }}",
               "type": "string"
             },
             {
               "id": "c13",
               "name": "draft_reply",
-              "value": "={{ $json.draft_reply }}",
+              "value": "={{ String($json.draft_reply || '').replace(/^[=+@-]/, '\\\\'$&') }}",
               "type": "string"
             },
             {
@@ -278,7 +278,8 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "includeOtherFields": true
       },
       "id": "d67a636b-4c9e-46f6-8aba-8cb05f38501e",
       "name": "Parse & Build Row",
@@ -320,7 +321,7 @@
         -352,
         64
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -335,7 +336,7 @@
           "conditions": [
             {
               "id": "cond1",
-              "leftValue": "={{ $json.source }}",
+              "leftValue": "={{ $('Enquiry').item.json.source }}",
               "rightValue": "gmail",
               "operator": {
                 "type": "string",
@@ -358,7 +359,7 @@
     {
       "parameters": {},
       "id": "0b842fd2-9e9e-41bf-a2e5-d3f49e918628",
-      "name": "Gmail Draft Logged - Human Review",
+      "name": "Gmail Enquiry - Review Queue Placeholder",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
@@ -416,7 +417,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const items=$input.all();\nreturn items.map(item=>{\n let obj,failed=false;\n try {\n   const raw=String(item.json.text||'').replace(/^\\x60\\x60\\x60(?:json)?/i,'').replace(/\\x60\\x60\\x60$/,'').trim();\n   obj=JSON.parse(raw);\n   if(!obj || typeof obj!=='object' || Array.isArray(obj)) throw Error('Invalid structure');\n   if(!['Sales','Support','Billing','Feedback','Other'].includes(obj.category))throw Error('Invalid category');\n   if(!Number.isFinite(Number(obj.confidence)))throw Error('Invalid confidence');\n } catch(e) {\n   failed=true;\n   obj={category:'Other',confidence:0,priority:'High',sentiment:'Neutral',summary:'AI analysis failed',reason:'Manual review required',draft_reply:''};\n }\n const category=obj.category;\n const sensitive=category==='Billing'||/password|credit card|card number|bank account|medical|private|confidential|refund|login|security|identity|personal data/i.test(String($('Enquiry').item.json.message||''));\n const confidence=Math.max(0,Math.min(100,Number(obj.confidence)||0));\n return {json:{\n category,confidence,\n priority:['Low','Medium','High'].includes(obj.priority)?obj.priority:'High',\n sentiment:['Positive','Neutral','Negative'].includes(obj.sentiment)?obj.sentiment:'Neutral',\n summary:String(obj.summary||'').slice(0,300),\n reason:String(obj.reason||'').slice(0,500),\n draft_reply:String(obj.draft_reply||'').slice(0,2000),\n processing_status:failed?'failed':'success',\n processing_error:failed?'Invalid AI output':'',\n sensitive,\n review_status:failed?'Manual Review - AI Failure':sensitive?'Manual Review - Sensitive':confidence<80?'Manual Review - Low Confidence':'Draft Ready for Human Review'\n }};});"
+        "jsCode": "const items=$input.all();\nreturn items.map(item=>{\n let obj,failed=false;\n try {\n   const raw=String(item.json.text||'').replace(/^\\x60\\x60\\x60(?:json)?/i,'').replace(/\\x60\\x60\\x60$/,'').trim();\n   obj=JSON.parse(raw);\n   if(!obj || typeof obj!=='object' || Array.isArray(obj))throw Error('Invalid object');\n   if(!['Sales','Support','Billing','Feedback','Other'].includes(obj.category))throw Error('Invalid category');\n   if(!Number.isFinite(Number(obj.confidence)))throw Error('Invalid confidence');\n } catch(e) {\n   failed=true;obj={category:'Other',confidence:0,priority:'High',sentiment:'Neutral',summary:'AI analysis failed',reason:'Manual review required',draft_reply:''};\n }\n const source=$('Enquiry').item.json;\n const category=obj.category;\n const sensitive=category==='Billing'||/password|credit card|card number|bank account|medical|private|confidential|refund|login|security|identity|personal data/i.test(String(source.message||''));\n const confidence=Math.max(0,Math.min(100,Number(obj.confidence)||0));\n const review_status=failed?'Manual Review - AI Failure':sensitive?'Manual Review - Sensitive':confidence<80?'Manual Review - Low Confidence':'Draft Ready for Human Review';\n return {json:{category,confidence,priority:['Low','Medium','High'].includes(obj.priority)?obj.priority:'High',sentiment:['Positive','Neutral','Negative'].includes(obj.sentiment)?obj.sentiment:'Neutral',summary:String(obj.summary||'').slice(0,300),reason:String(obj.reason||'').slice(0,500),draft_reply:failed?'':String(obj.draft_reply||'').slice(0,2000),processing_status:failed?'failed':'success',processing_error:failed?'Invalid AI output':'',sensitive,review_status}};\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -530,7 +531,8 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "includeOtherFields": true
       },
       "id": "10fe8f57-1670-483e-881b-25693d1f55b1",
       "name": "Draft Ready for Review",
@@ -553,7 +555,8 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "includeOtherFields": true
       },
       "id": "4b469b55-0f5c-4bae-9b78-9ea56f216124",
       "name": "Low Confidence - Manual Review",
@@ -566,7 +569,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const incoming=$input.first().json;const data=incoming.body||{};\nconst clean=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';\nconst name=clean(data.customer_name,100),email=clean(data.customer_email,160),subject=clean(data.subject,160),message=clean(data.message,2500);\nconst errors=[];\nif(!name)errors.push('name');\nif(!/^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$/.test(email))errors.push('email');\nif(!subject)errors.push('subject');\nif(message.length<10||typeof data.message==='string'&&data.message.length>2500)errors.push('message');\nif(data.consent!==true)errors.push('consent');\nreturn [{json:{valid:errors.length===0,errors,body:{customer_name:name,customer_email:email,subject,message,consent:true,source:'website'}}}];"
+        "jsCode": "const incoming=$input.first().json;\nconst data=incoming.body||{};\nconst clean=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';\nconst name=clean(data.customer_name,100),email=clean(data.customer_email,160),subject=clean(data.subject,160),message=clean(data.message,2500);\nconst errors=[];\nif(!name)errors.push('customer_name');\nif(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))errors.push('customer_email');\nif(!subject)errors.push('subject');\nif(message.length<10 || (typeof data.message==='string' && data.message.length>2500))errors.push('message');\nif(data.consent!==true)errors.push('consent');\nreturn [{json:{valid:errors.length===0,errors,body:{customer_name:name,customer_email:email,subject,message,consent:data.consent===true,source:'website'}}}];"
       },
       "id": "validation-v3",
       "name": "Validate Webhook Input",
@@ -705,6 +708,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Respond Failed",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -712,7 +722,7 @@
       "main": [
         [
           {
-            "node": "Gmail Draft Logged - Human Review",
+            "node": "Gmail Enquiry - Review Queue Placeholder",
             "type": "main",
             "index": 0
           }
